@@ -1,10 +1,18 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: bug_tracker
       POSTGRES_USER: tracker
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_tracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - tracker_data:/var/lib/postgresql/data
     healthcheck:
@@ -14,15 +22,30 @@ services:
       retries: 20
   web:
     build: .
-    environment:
+    restart: unless-stopped
+    logging: *logging
+    environment: &connection
       PGHOST: db
       PGDATABASE: bug_tracker
       PGUSER: tracker
-      PGPASSWORD: ${POSTGRES_PASSWORD:-local_tracker}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "80:8000"
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment: *connection
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+    command: ["schedule"]
 volumes:
   tracker_data: {}
