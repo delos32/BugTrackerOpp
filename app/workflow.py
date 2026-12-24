@@ -20,6 +20,7 @@ STATUSES = (NEW, INFO, PLANNED, WORK, REVIEW, CLOSED, REJECTED)
 PRIORITIES = ("Низкий", "Средний", "Высокий", "Критический")
 
 ACTIONS = {
+    "edit": ("Изменение описания", None, ("description",)),
     "clarification": ("Запрос уточнения", INFO, ("question",)),
     "reply": ("Ответ автора", NEW, ("answer",)),
     "reject": ("Отклонение заявки", REJECTED, ("reason",)),
@@ -44,8 +45,11 @@ def available_actions(bug, role, user_id, plan):
     status = bug["status"]
     if status == NEW and role == "Тимлид":
         return ("plan", "clarification", "reject")
-    if status == INFO and user_id == bug["reporter_id"]:
-        return ("reply",)
+    if user_id == bug["reporter_id"] and role in ("Разработчик", "Тестировщик"):
+        if status == NEW:
+            return ("edit",)
+        if status == INFO:
+            return ("reply", "edit")
     if status in (PLANNED, WORK) and plan:
         if role == "Тимлид":
             return ("replan",)
@@ -197,6 +201,8 @@ def save_transition(db, project_id, user, bug, plan, action, form):
     title, target, required = ACTIONS[action]
     optional = ("comment",) if action == "submit" else ()
     values, errors = read_fields(form, required, optional)
+    if action == "edit" and values["description"] == bug["description"]:
+        errors["description"] = "Описание не изменилось."
     files = uploads(form, errors) if action in ("reply", "close", "return") else []
     if action in ("plan", "replan"):
         validate_plan(db, project_id, values, errors, plan)
@@ -234,9 +240,16 @@ def save_transition(db, project_id, user, bug, plan, action, form):
         verify_fix(db, project_id, bug_id, user_id, values, passed=action == "close")
         changes["Проверенная версия"] = ["", values["version"]]
 
-    db.execute(
-        "UPDATE bugs SET status=%s, revision=revision+1 WHERE id=%s",
-        (new_status, bug_id),
-    )
+    if action == "edit":
+        db.execute(
+            "UPDATE bugs SET description=%s, revision=revision+1 WHERE id=%s",
+            (values["description"], bug_id),
+        )
+        changes = {"Описание": [bug["description"], values["description"]]}
+    else:
+        db.execute(
+            "UPDATE bugs SET status=%s, revision=revision+1 WHERE id=%s",
+            (new_status, bug_id),
+        )
     record_event(db, bug_id, project_id, user_id, title, reason, changes, files)
     return values, {}

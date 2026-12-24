@@ -210,7 +210,10 @@ def render_bug(request, db, project, number, user, **form_state):
     """,
         (bug["id"],),
     ).fetchall()
-    defaults = {"priority": bug["priority"]}
+    defaults = {
+        "priority": bug["priority"],
+        "description": bug["description"],
+    }
     if plan:
         defaults.update(
             priority=plan["priority"],

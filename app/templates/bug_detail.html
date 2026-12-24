@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "fields.html" import field, error with context %}
-{% set labels = {'plan':'Подтвердить и запланировать','clarification':'Запросить уточнение','reject':'Отклонить заявку','reply':'Отправить уточнение','replan':'Изменить план','start':'Взять в работу','submit':'На проверку','close':'Закрыть баг','return':'На доработку'} %}
+{% set labels = {'edit':'Сохранить описание','plan':'Подтвердить и запланировать','clarification':'Запросить уточнение','reject':'Отклонить заявку','reply':'Отправить уточнение','replan':'Изменить план','start':'Взять в работу','submit':'На проверку','close':'Закрыть баг','return':'На доработку'} %}
 {% block title %}Баг #{{ bug.number }}{% endblock %}
 {% block body %}
 {% set list_url = '/projects/' ~ project.id ~ '/bugs' %}
@@ -31,7 +31,13 @@
 {% if f.tester %}<p>{{ f.tester }} проверил(а) версию {{ f.version }} · {{ 'Исправлено' if f.passed else 'На доработку' }}</p><p>{{ f.result }}</p>{% endif %}</section>{% endfor %}
 </div>
 {% if actions %}<div class="col-md-6">
-{% if 'reply' in actions %}<h2>Вопрос тимлида</h2><p class="clarification-question">{{ history[-1].reason }}</p>{% endif %}
+{% if 'reply' in actions %}
+    {% set questions = history|selectattr('action', 'equalto', 'Запрос уточнения')|list %}
+    {% if questions %}
+        <h2>Вопрос тимлида</h2>
+        <p class="clarification-question">{{ questions[-1].reason }}</p>
+    {% endif %}
+{% endif %}
 {% if 'plan' in actions %}<label class="form-label" for="decision">Решение по багу *</label><select class="form-select mb-3" id="decision">
 {% for key in actions %}<option value="{{ key }}" {% if selected_action == key %}selected{% endif %}>{{ labels[key] }}</option>{% endfor %}</select>{% endif %}
 {% for key in actions if key != 'return' %}
@@ -55,6 +61,9 @@
 {% elif key == 'clarification' %}{{ field('question','Что нужно уточнить у автора?',true,rows=4) }}
 {% elif key == 'reject' %}{{ field('reason','Причина отклонения',true,rows=3) }}
 {% elif key == 'reply' %}{{ field('answer','Уточнение к описанию',true,rows=4) }}
+{% elif key == 'edit' %}
+<h2>Редактирование описания</h2>
+{{ field('description', 'Описание', true, rows=5) }}
 {% elif key == 'submit' %}
 {{ field('summary','Выполненное исправление',true,rows=4) }}{{ field('release','Релиз с исправлением',true) }}
 {{ field('commit_url','Ссылка на коммит / MR',true,'url') }}{{ field('comment','Комментарий для тестировщика',rows=3) }}
