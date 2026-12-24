@@ -1,5 +1,5 @@
 from urllib.parse import quote
-
+from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
@@ -235,6 +235,7 @@ def render_bug(request, db, project, number, user, **form_state):
         developers=developers,
         attempts=attempts,
         priorities=PRIORITIES,
+        today=date.today(),
         values=defaults,
         **form_state,
     )

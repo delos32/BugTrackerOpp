@@ -43,7 +43,13 @@
 <div><label class="form-label" for="assignee">Ответственный *</label><select name="assignee" id="assignee" class="form-select" required>
 <option value="">Выберите разработчика</option>{% for d in developers %}<option value="{{ d.id }}" {% if values.assignee == d.id|string %}selected{% endif %}>{{ d.display_name }} · {{ d.email }}</option>{% endfor %}</select>{{ error('assignee') }}</div></div>
 {% if not developers %}<p><a href="/projects/{{ project.id }}/team">Добавить разработчика в проект</a></p>{% endif %}
-<div class="pair">{{ field('start_date','Начать исправление',true,'date') }}{{ field('deadline','Дедлайн',true,'date') }}</div>
+<div class="pair">
+    {{ field('start_date', 'Начать исправление', true, 'date',
+        min_date=today if not plan or plan.start_date >= today else None) }}
+
+    {{ field('deadline', 'Дедлайн', true, 'date',
+        min_date=today if not plan or plan.deadline >= today else None) }}
+</div>
 {{ field('rationale','Основание решения',true,rows=3) }}
 {{ field('reason' if key == 'replan' else 'plan_reason_hint','Причина изменения плана',key == 'replan',rows=2,disabled=key == 'plan',placeholder='Заполняется при изменении плана') }}
 {% elif key == 'clarification' %}{{ field('question','Что нужно уточнить у автора?',true,rows=4) }}

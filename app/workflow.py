@@ -88,7 +88,7 @@ def current_plan(db, bug_id):
     ).fetchone()
 
 
-def validate_plan(db, project_id, values, errors):
+def validate_plan(db, project_id, values, errors, plan):
     if values["priority"] not in PRIORITIES:
         errors["priority"] = "Выберите приоритет."
     developer = db.execute(
@@ -106,6 +106,14 @@ def validate_plan(db, project_id, values, errors):
             dates[key] = date.fromisoformat(values[key])
         except ValueError:
             errors[key] = "Укажите дату."
+
+    today = date.today()
+
+    for key in ("start_date", "deadline"):
+        if key in dates and dates[key] < today:
+            if not plan or dates[key] != plan[key]:
+                errors[key] = "Дата не может быть раньше сегодняшней."
+
     if len(dates) == 2 and dates["deadline"] < dates["start_date"]:
         errors["deadline"] = "Дедлайн должен быть не раньше начала."
 
@@ -191,7 +199,7 @@ def save_transition(db, project_id, user, bug, plan, action, form):
     values, errors = read_fields(form, required, optional)
     files = uploads(form, errors) if action in ("reply", "close", "return") else []
     if action in ("plan", "replan"):
-        validate_plan(db, project_id, values, errors)
+        validate_plan(db, project_id, values, errors, plan)
     if action == "submit":
         try:
             url = urlsplit(values["commit_url"])
