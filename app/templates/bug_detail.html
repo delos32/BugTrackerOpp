@@ -77,8 +77,14 @@
 </form>{% endfor %}</div>{% endif %}</div>
 {% if closed %}</details>{% endif %}
 <h2 class="mt-4">История изменений</h2>
-<div class="table-responsive"><table class="table"><thead><tr><th>Дата и время (UTC)</th><th>Участник</th><th>Событие</th></tr></thead>
-<tbody>{% for h in history %}<tr><td>{{ h.created_at.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ h.display_name }}</td><td>{{ h.action }}
+<div class="table-responsive"><table class="table"><thead><tr><th>Дата и время</th><th>Участник</th><th>Событие</th></tr></thead>
+<tbody>{% for h in history %}<tr>
+<td>
+    <time class="local-time" datetime="{{ h.created_at.isoformat(timespec='milliseconds') }}">
+        {{ h.created_at.strftime('%d.%m.%Y %H:%M %z') }}
+    </time>
+</td>
+<td>{{ h.display_name }}</td><td>{{ h.action }}
 {% if h.reason %}<div class="clarification-question">{{ h.reason }}</div>{% endif %}
 {% for f in files if f.event_id == h.id %}<div><a download href="/projects/{{ project.id }}/files/{{ f.id }}">{{ f.filename }}</a></div>{% endfor %}
 {% if h.initial_values and h.action != 'Регистрация' %}{% for k,v in h.initial_values.items() %}{% if v is sequence and v is not string and v|length == 2 and v[0] != v[1] %}<div><small>{{ k }}: {{ v[0] or '—' }} → {{ v[1] }}</small></div>{% endif %}{% endfor %}{% endif %}

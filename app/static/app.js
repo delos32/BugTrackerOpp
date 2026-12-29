@@ -115,3 +115,14 @@ for (const input of document.querySelectorAll('input[type="file"]')) {
     if (invalid) input.reportValidity();
   });
 }
+
+document.querySelectorAll('.local-time').forEach(element => {
+  const date = new Date(element.dateTime);
+  element.textContent = date.toLocaleString('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+});
