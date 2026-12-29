@@ -149,8 +149,12 @@ def team(
     project=Depends(accessible_project),
     user=Depends(signed_in),
     db=Depends(database),
+    blocked_bug: int | None = None,
 ):
-    return team_page(request, db, project, user)
+    error = ""
+    if blocked_bug and project["role"] == "Тимлид":
+        error = f"Участник нужен для открытого бага #{blocked_bug}."
+    return team_page(request, db, project, user, error=error)
 
 
 @router.post("/projects/{project_id}/team")
@@ -201,13 +205,8 @@ def edit_team(
                 (project_id, member_id, action == "remove", role or "", member_id, action == "remove"),
             ).fetchone()
             if pending:
-                return team_page(
-                    request,
-                    db,
-                    project,
-                    user,
-                    f"Участник нужен для открытого бага #{pending['number']}.",
-                    409,
+                return redirect(
+                    f"/projects/{project_id}/team?blocked_bug={pending['number']}"
                 )
         if action == "remove":
             db.execute(
